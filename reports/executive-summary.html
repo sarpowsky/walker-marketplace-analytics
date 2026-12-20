@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walker Marketplace Analytics — Executive Summary</title>
+<style>*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}img{max-width:100%}</style>
+</head>
+<body>
+<style>
+/* ─────────────────────────────────────────────────────────────
+   Tokens. Light is the base; both dark states redefine tokens only.
+   Neutrals carry a green bias toward the accent so they read chosen.
+   Data colours validated (lightness band, chroma floor, CVD ΔE,
+   normal-vision floor, contrast) against each mode's chart surface.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --ground:   #E9EDEA;
+  --surface:  #F7F9F7;
+  --ink:      #16201D;
+  --ink-2:    #55625C;
+  --rule:     #CFD8D3;
+  --rule-2:   #DCE3DF;
+  --accent:   #00806B;
+  --accent-wash: rgba(0, 128, 107, 0.10);
+  --signal:   #BC4A22;
+  --signal-wash: rgba(188, 74, 34, 0.10);
+  --demph:    #6E7D76;
+
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: "Avenir Next", Avenir, "Segoe UI", system-ui, "Trebuchet MS", sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "DejaVu Sans Mono", Consolas, monospace;
+
+  --s1: 0.5rem;  --s2: 0.875rem; --s3: 1.375rem;
+  --s4: 2.25rem; --s5: 3.5rem;   --s6: 5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground:   #0E1211;
+    --surface:  #161C1A;
+    --ink:      #E7ECE8;
+    --ink-2:    #9DAAA4;
+    --rule:     #28312E;
+    --rule-2:   #1E2523;
+    --accent:   #23A489;
+    --accent-wash: rgba(35, 164, 137, 0.14);
+    --signal:   #CE6C3E;
+    --signal-wash: rgba(206, 108, 62, 0.14);
+    --demph:    #5F6D67;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ground:   #0E1211;
+  --surface:  #161C1A;
+  --ink:      #E7ECE8;
+  --ink-2:    #9DAAA4;
+  --rule:     #28312E;
+  --rule-2:   #1E2523;
+  --accent:   #23A489;
+  --accent-wash: rgba(35, 164, 137, 0.14);
+  --signal:   #CE6C3E;
+  --signal-wash: rgba(206, 108, 62, 0.14);
+  --demph:    #5F6D67;
+}
+
+/* ── Base ───────────────────────────────────────────────────── */
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.doc {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--s5) 28px var(--s6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+
+/* ── The block grid: annotation rail + measure ──────────────── */
+.block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3) 0;
+  align-content: start;
+}
+.rail { grid-column: 1; }
+.flow { grid-column: 1; display: flex; flex-direction: column; gap: var(--s2); }
+.wide { grid-column: 1; }
+
+@media (min-width: 1000px) {
+  /* Auto-placement keeps the rail and the first .flow on row 1, then flows
+     each subsequent .wide / .flow onto its own row. Never pin grid-row here:
+     two .flow children pinned to row 1 stack on top of each other. */
+  .block { grid-template-columns: 156px minmax(0, 66ch); gap: var(--s3) 52px; }
+  .rail  { grid-column: 1; text-align: right; }
+  .flow  { grid-column: 2; }
+  .wide  { grid-column: 1 / -1; }
+}
+
+/* ── Type ───────────────────────────────────────────────────── */
+h1, h2, h3 { text-wrap: balance; margin: 0; font-weight: 600; }
+h1 {
+  font-size: clamp(2.1rem, 5.2vw, 3.05rem);
+  line-height: 1.1;
+  letter-spacing: -0.017em;
+}
+h2 {
+  font-size: clamp(1.4rem, 2.9vw, 1.78rem);
+  line-height: 1.2;
+  letter-spacing: -0.011em;
+}
+h3 {
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.003em;
+}
+p { margin: 0; }
+.flow p + p { margin-top: 0.45em; }
+strong { font-weight: 600; }
+em { font-style: italic; }
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.marker {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.15em;
+  color: var(--accent);
+  padding-top: 0.42em;
+}
+.rail-note {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+  margin-top: 0.7em;
+}
+.lede { font-size: 1.2rem; line-height: 1.5; }
+.aside {
+  font-family: var(--sans);
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  background: var(--surface);
+  padding: 0.1em 0.34em;
+  border-radius: 3px;
+}
+
+/* ── Masthead ───────────────────────────────────────────────── */
+.masthead { display: flex; flex-direction: column; gap: var(--s2); }
+.masthead .rule-top {
+  border: 0;
+  border-top: 2px solid var(--ink);
+  margin: 0 0 var(--s1);
+}
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.6em;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  color: var(--ink-2);
+  border-top: 1px solid var(--rule);
+  padding-top: var(--s2);
+}
+.byline span { white-space: nowrap; }
+
+/* ── KPI row ────────────────────────────────────────────────── */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+}
+.kpi {
+  background: var(--surface);
+  padding: var(--s3) var(--s2) var(--s2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+.kpi .v {
+  font-family: var(--sans);
+  font-size: 2.55rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.028em;
+  color: var(--ink);
+}
+.kpi .v.is-signal { color: var(--signal); }
+.kpi .l {
+  font-family: var(--sans);
+  font-size: 0.83rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.kpi .n {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  color: var(--ink-2);
+  margin-top: auto;
+  padding-top: 0.7em;
+}
+
+/* ── Section heads ──────────────────────────────────────────── */
+.head { display: flex; flex-direction: column; gap: 0.35em; margin-bottom: 0.2em; }
+.block > .flow > .head:first-child { margin-top: -0.15em; }
+
+/* ── Mechanism chain: the one place numbering is real ───────── */
+.chain { display: flex; flex-direction: column; gap: 0; margin: var(--s1) 0; }
+.step {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  gap: 0 var(--s2);
+  padding: 0.72em 0;
+  border-top: 1px solid var(--rule);
+}
+.step:last-child { border-bottom: 1px solid var(--rule); }
+.step .i {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--accent);
+  padding-top: 0.35em;
+  letter-spacing: 0.06em;
+}
+.step:last-child .i { color: var(--signal); }
+.step .t { font-size: 0.98rem; line-height: 1.5; }
+.step .t b { font-family: var(--sans); font-weight: 600; font-size: 0.94em; }
+
+/* ── Figures ────────────────────────────────────────────────── */
+figure { margin: 0; display: flex; flex-direction: column; gap: var(--s2); }
+figcaption { display: flex; flex-direction: column; gap: 0.25em; }
+.fig-title {
+  font-family: var(--sans);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.fig-sub {
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.plot {
+  overflow-x: auto;
+  border-top: 1px solid var(--rule);
+  padding-top: var(--s2);
+}
+.plot svg { display: block; width: 100%; min-width: 480px; height: auto; }
+
+.grid-line { stroke: var(--rule); stroke-width: 1; }
+.axis-line { stroke: var(--rule); stroke-width: 1; }
+.tick {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--ink-2);
+}
+.cat {
+  font-family: var(--sans);
+  font-size: 11.5px;
+  fill: var(--ink-2);
+}
+.cat.is-key { fill: var(--ink); font-weight: 600; }
+.val {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+.bar { fill: var(--accent); pointer-events: none; }
+.bar.is-demph { fill: var(--demph); }
+.bar.is-signal { fill: var(--signal); }
+.hit { fill: transparent; cursor: default; outline: none; }
+.hit:focus-visible + .bar,
+.hit:hover + .bar { fill-opacity: 0.78; }
+.hit:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ── Split bar ──────────────────────────────────────────────── */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.4em;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+.legend span { display: inline-flex; align-items: center; gap: 0.5em; }
+.swatch { width: 11px; height: 11px; border-radius: 2px; flex: none; }
+.swatch.a { background: var(--accent); }
+.swatch.s { background: var(--signal); }
+
+/* ── Tables ─────────────────────────────────────────────────── */
+details {
+  border-top: 1px solid var(--rule);
+  padding-top: 0.7em;
+}
+summary {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.table-wrap { overflow-x: auto; margin-top: var(--s2); }
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--sans);
+  font-size: 0.83rem;
+}
+th, td {
+  text-align: right;
+  padding: 0.45em 0.9em 0.45em 0;
+  border-bottom: 1px solid var(--rule-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+th:first-child, td:first-child { text-align: left; }
+th {
+  font-weight: 600;
+  color: var(--ink-2);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom-color: var(--rule);
+}
+td { color: var(--ink); }
+
+/* ── Recommendation ledger ──────────────────────────────────── */
+.ledger { display: flex; flex-direction: column; }
+.rec {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3em var(--s3);
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--rule);
+}
+.rec:last-child { border-bottom: 1px solid var(--rule); }
+@media (min-width: 760px) {
+  .rec { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 8.5rem; align-items: start; }
+}
+.rec .what { font-family: var(--sans); font-size: 0.93rem; font-weight: 600; line-height: 1.45; }
+.rec .why  { font-family: var(--sans); font-size: 0.84rem; line-height: 1.5; color: var(--ink-2); }
+.rec .how  {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+}
+
+/* ── Callout ────────────────────────────────────────────────── */
+.callout {
+  background: var(--surface);
+  border-left: 2px solid var(--accent);
+  padding: var(--s2) var(--s3);
+  font-size: 1.02rem;
+  line-height: 1.55;
+}
+.callout.is-signal { border-left-color: var(--signal); }
+
+/* ── Footer ─────────────────────────────────────────────────── */
+.colophon {
+  border-top: 2px solid var(--ink);
+  padding-top: var(--s2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  font-family: var(--sans);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.colophon b { color: var(--ink); font-weight: 600; }
+.paths {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  line-height: 1.85;
+  color: var(--ink-2);
+}
+.paths b { color: var(--ink); font-weight: 400; }
+
+/* ── Tooltip ────────────────────────────────────────────────── */
+#tip {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -118%);
+  background: var(--ink);
+  color: var(--ground);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  padding: 0.42em 0.7em;
+  border-radius: 4px;
+  white-space: nowrap;
+  transition: opacity 90ms linear;
+}
+#tip.on { opacity: 1; }
+#tip .tv { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+
+<div class="doc">
+
+  <!-- ══ Masthead ══════════════════════════════════════════ -->
+  <header class="block">
+    <div class="rail">
+      <span class="marker">REPORT</span>
+      <p class="rail-note">Walker<br>marketplace<br>analysis</p>
+    </div>
+    <div class="flow masthead">
+      <hr class="rule-top">
+      <p class="eyebrow">Walker activity analysis · Jan 2019 – Feb 2021</p>
+      <h1>New walkers lose their first bid and often leave the same day.</h1>
+      <p class="lede">Three tables, 41,861 rows, 26 months. The clearest
+      result is not about demand — it is a supply-side leak: more than a third of
+      everyone who ever bid for work on the platform never won a single job, and
+      they had already been onboarded.</p>
+      <div class="byline">
+        <span>Sarp Can Karaman</span>
+        <span>730 walkers · 18,329 walks · 22,802 bids</span>
+        <span>5 outputs · 5 notebooks · 91 tests</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══ KPI row ═══════════════════════════════════════════ -->
+  <section class="block">
+    <div class="wide">
+      <div class="kpis">
+        <div class="kpi">
+          <span class="v is-signal">38%</span>
+          <span class="l">of the registered roster never walked and never bid</span>
+          <span class="n">280 / 730</span>
+        </div>
+        <div class="kpi">
+          <span class="v is-signal">36%</span>
+          <span class="l">of walkers who bid never won a single job</span>
+          <span class="n">343 / 959</span>
+        </div>
+        <div class="kpi">
+          <span class="v">1 day</span>
+          <span class="l">median bidding lifespan of a walker who never wins</span>
+          <span class="n">median 2 bids</span>
+        </div>
+        <div class="kpi">
+          <span class="v">24×</span>
+          <span class="l">gap between the most and least crowded district</span>
+          <span class="n">bids per walk, full history · ~14× in the bid window · CI 19–30</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 01 The leak ═══════════════════════════════════════ -->
+  <section class="block">
+    <div class="rail">
+      <span class="marker">01</span>
+      <p class="rail-note">The finding<br>·<br>Notebook 04<br>Analysis 3</p>
+    </div>
+    <div class="flow">
+      <div class="head">
+        <p class="eyebrow">The cold-start trap</p>
+        <h2>A new walker's first bid loses 86% of the time, and there is no learning curve out of it.</h2>
+      </div>
+      <p>Every walker who joins the platform has already gone through onboarding
+      before placing a first bid. They then enter a bidding pool
+      where experience is the main thing owners respond to — and the only way to
+      get experience is to win, which is the thing they cannot do.</p>
+      <p>I expected to find a learning curve: walkers getting better at picking
+      winnable jobs over their first several bids. There isn't one. Win rate moves
+      from <strong>13.8%</strong> on a walker's first bid to <strong>18.8%</strong> by
+      their tenth. Bidding more does not make you better at bidding.</p>
+      <p>That matters because it re-reads the biggest correlation in the data. Walkers
+      with 50+ ratings win 32.0% of bids against 14.0% for the unrated — but if there
+      is no learning curve, that gap is <em>selection, not skill</em>. Winners keep
+      winning and accumulate ratings; losers leave.</p>
+
+      <div class="chain">
+        <div class="step"><span class="i">01</span><span class="t">Onboarding happens before any work is delivered. <b>Any onboarding cost is incurred up front.</b></span></div>
+        <div class="step"><span class="i">02</span><span class="t">The walker's first bid wins <b>13.8%</b> of the time.</span></div>
+        <div class="step"><span class="i">03</span><span class="t">Losing produces no ratings, and unrated walkers win <b>14.0%</b> against <b>32.0%</b> for the well-rated.</span></div>
+        <div class="step"><span class="i">04</span><span class="t">There is no learning curve to escape through — <b>13.8% → 18.8%</b> across ten bids.</span></div>
+        <div class="step"><span class="i">05</span><span class="t">They stop. Median bidding lifespan for a walker who never wins: <b>one day</b>.</span></div>
+      </div>
+    </div>
+
+    <div class="wide">
+      <figure>
+        <figcaption>
+          <span class="fig-title">Of 959 walkers who ever placed a bid, 343 never won one</span>
+          <span class="fig-sub">And the consequence shows up in retention: 21.3% of those who never won were still active in the final 30 days, against 39.8% of walkers who won at least once.</span>
+        </figcaption>
+        <div class="plot">
+          <svg viewBox="0 0 640 104" role="img" aria-label="Of 959 bidding walkers, 343 never won a bid and 616 won at least once.">
+            <!-- 622 data px across 959 walkers, split by a 2px surface gap -->
+            <text class="val" x="6" y="13">343 never won a bid</text>
+            <text class="val" x="230.6" y="13">616 won at least once</text>
+
+            <rect class="hit" x="6" y="20" width="222.6" height="44" tabindex="0"
+                  data-tip="Never won a bid · 343 walkers · 35.8% of everyone who bid"></rect>
+            <path class="bar is-signal" d="M10,24 h214.6 a4,4 0 0 1 4,4 v28 a4,4 0 0 1 -4,4 h-214.6 a4,4 0 0 1 -4,-4 v-28 a4,4 0 0 1 4,-4 z"></path>
+
+            <rect class="hit" x="230.6" y="20" width="399.4" height="44" tabindex="0"
+                  data-tip="Won at least once · 616 walkers · 64.2% of everyone who bid"></rect>
+            <path class="bar" d="M234.6,24 h391.4 a4,4 0 0 1 4,4 v28 a4,4 0 0 1 -4,4 h-391.4 a4,4 0 0 1 -4,-4 v-28 a4,4 0 0 1 4,-4 z"></path>
+
+            <text class="cat" x="6" y="82">Median 2 bids, spanning 1 day · 21.3% still active in the final 30 days</text>
+            <text class="cat" x="634" y="82" text-anchor="end">39.8% still active</text>
+          </svg>
+        </div>
+        <div class="legend">
+          <span><i class="swatch s"></i>Never won a bid</span>
+          <span><i class="swatch a"></i>Won at least once</span>
+        </div>
+      </figure>
+    </div>
+
+    <div class="flow">
+      <div class="callout is-signal">
+        Two independent measurements agree, and a third found it unprompted.
+        Unsupervised clustering of walker behaviour returned a segment of
+        <strong>95 walkers with bids, zero wins and zero completed walks</strong> —
+        nothing in the feature set told it to look for them.
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 02 Liquidity ══════════════════════════════════════ -->
+  <section class="block">
+    <div class="rail">
+      <span class="marker">02</span>
+      <p class="rail-note">Why bids<br>are the unit<br>·<br>Notebook 04<br>Analysis 1</p>
+    </div>
+    <div class="flow">
+      <div class="head">
+        <p class="eyebrow">Order fulfilment</p>
+        <h2>An order with one bid is the order least likely to happen — and 57% of orders have exactly one.</h2>
+      </div>
+      <p>The <code>demands</code> table is not an order table. It is a
+      <strong>bidding log</strong>: one order draws up to 277 rows from different
+      walkers, each raising their hand for the job. Read that way, the platform's
+      operating risk becomes measurable — whether an order placed in a given district
+      finds anybody.</p>
+      <p>Fill rate rises with the number of competing bids and does not plateau. The
+      practical value is that bid depth is visible <em>while the order is still
+      open</em>, which makes it a trigger rather than a post-mortem.</p>
+    </div>
+
+    <div class="wide">
+      <figure>
+        <figcaption>
+          <span class="fig-title">Fill rate by number of competing bids</span>
+          <span class="fig-sub">Share of orders that resulted in a completed walk. Levels understate reality — walks and demands are independent extracts — but the gradient is unaffected, because the sampling gap applies evenly across buckets.</span>
+        </figcaption>
+        <div class="plot">
+          <svg viewBox="0 0 640 252" role="img" aria-label="Fill rate rises from 33.7% on single-bid orders to 65.3% on orders with ten or more bids.">
+            <line class="grid-line" x1="56" y1="47.1"  x2="620" y2="47.1"></line>
+            <line class="grid-line" x1="56" y1="101.4" x2="620" y2="101.4"></line>
+            <line class="grid-line" x1="56" y1="155.7" x2="620" y2="155.7"></line>
+            <line class="axis-line" x1="56" y1="210"   x2="620" y2="210"></line>
+            <text class="tick" x="48" y="51"  text-anchor="end">60%</text>
+            <text class="tick" x="48" y="105" text-anchor="end">40%</text>
+            <text class="tick" x="48" y="159" text-anchor="end">20%</text>
+            <text class="tick" x="48" y="214" text-anchor="end">0</text>
+
+            <rect class="hit" x="76"  y="20" width="73" height="190" tabindex="0" data-tip="1 bid · 33.7% filled · 6,772 orders"></rect>
+            <path class="bar" d="M100.4,122.5 a4,4 0 0 1 4,-4 h16 a4,4 0 0 1 4,4 V210 h-24 z"></path>
+            <rect class="hit" x="189" y="20" width="73" height="190" tabindex="0" data-tip="2 bids · 37.2% filled · 2,731 orders"></rect>
+            <path class="bar" d="M213.2,113.0 a4,4 0 0 1 4,-4 h16 a4,4 0 0 1 4,4 V210 h-24 z"></path>
+            <rect class="hit" x="302" y="20" width="73" height="190" tabindex="0" data-tip="3–4 bids · 42.5% filled · 1,714 orders"></rect>
+            <path class="bar" d="M326,98.6 a4,4 0 0 1 4,-4 h16 a4,4 0 0 1 4,4 V210 h-24 z"></path>
+            <rect class="hit" x="414" y="20" width="73" height="190" tabindex="0" data-tip="5–9 bids · 45.7% filled · 599 orders"></rect>
+            <path class="bar" d="M438.8,89.9 a4,4 0 0 1 4,-4 h16 a4,4 0 0 1 4,4 V210 h-24 z"></path>
+            <rect class="hit" x="527" y="20" width="73" height="190" tabindex="0" data-tip="10+ bids · 65.3% filled · 75 orders"></rect>
+            <path class="bar" d="M551.6,36.7 a4,4 0 0 1 4,-4 h16 a4,4 0 0 1 4,4 V210 h-24 z"></path>
+
+            <text class="val" x="112.4" y="112" text-anchor="middle">33.7%</text>
+            <text class="val" x="563.6" y="26"  text-anchor="middle">65.3%</text>
+
+            <text class="cat" x="112.4" y="230" text-anchor="middle">1 bid</text>
+            <text class="cat" x="225.2" y="230" text-anchor="middle">2</text>
+            <text class="cat" x="338"   y="230" text-anchor="middle">3–4</text>
+            <text class="cat" x="450.8" y="230" text-anchor="middle">5–9</text>
+            <text class="cat is-key" x="563.6" y="230" text-anchor="middle">10+</text>
+            <text class="tick" x="338" y="248" text-anchor="middle">competing bids on the order</text>
+          </svg>
+        </div>
+        <details>
+          <summary>Show the numbers</summary>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Bids on order</th><th>Orders</th><th>Share of orders</th><th>Fill rate</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>6,772</td><td>57.0%</td><td>33.7%</td></tr>
+                <tr><td>2</td><td>2,731</td><td>23.0%</td><td>37.2%</td></tr>
+                <tr><td>3–4</td><td>1,714</td><td>14.4%</td><td>42.5%</td></tr>
+                <tr><td>5–9</td><td>599</td><td>5.0%</td><td>45.7%</td></tr>
+                <tr><td>10+</td><td>75</td><td>0.6%</td><td>65.3%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </figure>
+    </div>
+
+    <div class="flow">
+      <div class="callout">
+        <strong>The strongest lever in the dataset is undocumented.</strong> Being the
+        owner's designated preferred walker takes the win rate from
+        <strong>18.2% to 51.4%</strong> — and it appears on only 360 of 22,802 bids.
+        <code>ispreferred</code> is not in the input schema, so how it gets set is
+        an open question worth confirming.
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 03 Geography ══════════════════════════════════════ -->
+  <section class="block">
+    <div class="rail">
+      <span class="marker">03</span>
+      <p class="rail-note">Where the<br>leak is worst<br>·<br>Notebook 04<br>Analysis 4</p>
+    </div>
+    <div class="flow">
+      <div class="head">
+        <p class="eyebrow">Supply allocation</p>
+        <h2>Liquidity is local, so a walker's odds depend on the district they signed up in.</h2>
+      </div>
+      <p>Matching is geographically constrained, which means aggregate supply and
+      demand balance tells you nothing. A walker in <strong>Kağıthane</strong> competes
+      against 9.2 bids for every completed walk in their district. In
+      <strong>Beşiktaş</strong> the figure is 0.4. Those ratios pool 26 months of
+      walks against the eight months in which bids exist; matched to the same
+      window the Kağıthane–Beşiktaş gap is still ~14×, with Üsküdar the most
+      crowded — the direction is not in question, the multiplier depends on the
+      window.</p>
+      <p>Meanwhile <strong>Kadıköy alone is 8,607 walks — 47% of everything in the
+      dataset</strong> — at 39.5 walks per active walker, the highest of any district.
+      The pattern is broadly geographic: work concentrates in the central waterfront
+      districts, while the oversubscribed districts are largely outer and peripheral.</p>
+      <p>So the cold-start trap is not evenly distributed. Recruitment does not appear
+      to account for where the work actually is.</p>
+    </div>
+
+    <div class="wide">
+      <figure>
+        <figcaption>
+          <span class="fig-title">Bids placed per completed walk, by district</span>
+          <span class="fig-sub">A crowding ratio: how many walkers are chasing each job. Districts with at least 50 completed walks. Higher means harder to win work. The two ends are far apart on any reading, but the crowded middle rests on 52–103 walks each, so the ordering within it is not resolvable.</span>
+        </figcaption>
+        <div class="plot">
+          <svg viewBox="0 0 640 400" role="img" aria-label="Bids per completed walk by district, ranging from 9.17 in Kagithane down to 0.38 in Besiktas.">
+            <line class="axis-line" x1="126" y1="16" x2="126" y2="364"></line>
+            <line class="grid-line" x1="228" y1="16" x2="228" y2="364"></line>
+            <line class="grid-line" x1="330" y1="16" x2="330" y2="364"></line>
+            <line class="grid-line" x1="432" y1="16" x2="432" y2="364"></line>
+            <line class="grid-line" x1="534" y1="16" x2="534" y2="364"></line>
+
+            <!-- scale: 51px per unit, x = 126 + v*51 -->
+            <text class="cat is-key" x="118" y="30"  text-anchor="end">Kağıthane</text>
+            <rect class="hit" x="126" y="18"  width="500" height="20" tabindex="0" data-tip="Kağıthane · 9.17 bids per walk · 908 bids, 99 walks"></rect>
+            <path class="bar" d="M126,20 h463.7 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-463.7 z"></path>
+
+            <text class="cat" x="118" y="52"  text-anchor="end">Üsküdar</text>
+            <rect class="hit" x="126" y="40"  width="500" height="20" tabindex="0" data-tip="Üsküdar · 8.10 bids per walk · 3,192 bids, 394 walks"></rect>
+            <path class="bar is-demph" d="M126,42 h409 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-409 z"></path>
+
+            <text class="cat" x="118" y="74"  text-anchor="end">Bahçelievler</text>
+            <rect class="hit" x="126" y="62"  width="500" height="20" tabindex="0" data-tip="Bahçelievler · 6.02 bids per walk · 313 bids, 52 walks"></rect>
+            <path class="bar is-demph" d="M126,64 h303 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-303 z"></path>
+
+            <text class="cat" x="118" y="96"  text-anchor="end">Kartal</text>
+            <rect class="hit" x="126" y="84"  width="500" height="20" tabindex="0" data-tip="Kartal · 5.50 bids per walk · 506 bids, 92 walks"></rect>
+            <path class="bar is-demph" d="M126,86 h277 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-277 z"></path>
+
+            <text class="cat" x="118" y="118" text-anchor="end">Ümraniye</text>
+            <rect class="hit" x="126" y="106" width="500" height="20" tabindex="0" data-tip="Ümraniye · 4.86 bids per walk · 462 bids, 95 walks"></rect>
+            <path class="bar is-demph" d="M126,108 h244 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-244 z"></path>
+
+            <text class="cat" x="118" y="140" text-anchor="end">Pendik</text>
+            <rect class="hit" x="126" y="128" width="500" height="20" tabindex="0" data-tip="Pendik · 3.50 bids per walk · 361 bids, 103 walks"></rect>
+            <path class="bar is-demph" d="M126,130 h175 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-175 z"></path>
+
+            <text class="cat" x="118" y="162" text-anchor="end">Maltepe</text>
+            <rect class="hit" x="126" y="150" width="500" height="20" tabindex="0" data-tip="Maltepe · 3.38 bids per walk · 2,362 bids, 698 walks"></rect>
+            <path class="bar is-demph" d="M126,152 h169 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-169 z"></path>
+
+            <text class="cat" x="118" y="184" text-anchor="end">Beylikdüzü</text>
+            <rect class="hit" x="126" y="172" width="500" height="20" tabindex="0" data-tip="Beylikdüzü · 2.67 bids per walk · 275 bids, 103 walks"></rect>
+            <path class="bar is-demph" d="M126,174 h132 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-132 z"></path>
+
+            <text class="cat" x="118" y="206" text-anchor="end">Küçükçekmece</text>
+            <rect class="hit" x="126" y="194" width="500" height="20" tabindex="0" data-tip="Küçükçekmece · 1.58 bids per walk · 82 bids, 52 walks"></rect>
+            <path class="bar is-demph" d="M126,196 h77 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-77 z"></path>
+
+            <text class="cat" x="118" y="228" text-anchor="end">Beyoğlu</text>
+            <rect class="hit" x="126" y="216" width="500" height="20" tabindex="0" data-tip="Beyoğlu · 1.40 bids per walk · 1,270 bids, 909 walks"></rect>
+            <path class="bar is-demph" d="M126,218 h68 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-68 z"></path>
+
+            <text class="cat" x="118" y="250" text-anchor="end">Şişli</text>
+            <rect class="hit" x="126" y="238" width="500" height="20" tabindex="0" data-tip="Şişli · 1.39 bids per walk · 1,617 bids, 1,162 walks"></rect>
+            <path class="bar is-demph" d="M126,240 h67 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-67 z"></path>
+
+            <text class="cat" x="118" y="272" text-anchor="end">Bakırköy</text>
+            <rect class="hit" x="126" y="260" width="500" height="20" tabindex="0" data-tip="Bakırköy · 1.03 bids per walk · 283 bids, 276 walks"></rect>
+            <path class="bar is-demph" d="M126,262 h49 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-49 z"></path>
+
+            <text class="cat" x="118" y="294" text-anchor="end">Ataşehir</text>
+            <rect class="hit" x="126" y="282" width="500" height="20" tabindex="0" data-tip="Ataşehir · 1.00 bids per walk · 1,053 bids, 1,051 walks"></rect>
+            <path class="bar is-demph" d="M126,284 h47 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-47 z"></path>
+
+            <text class="cat" x="118" y="316" text-anchor="end">Sarıyer</text>
+            <rect class="hit" x="126" y="304" width="500" height="20" tabindex="0" data-tip="Sarıyer · 0.97 bids per walk · 974 bids, 1,009 walks"></rect>
+            <path class="bar is-demph" d="M126,306 h45 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-45 z"></path>
+
+            <text class="cat" x="118" y="338" text-anchor="end">Kadıköy</text>
+            <rect class="hit" x="126" y="326" width="500" height="20" tabindex="0" data-tip="Kadıköy · 0.75 bids per walk · 6,437 bids, 8,607 walks"></rect>
+            <path class="bar is-demph" d="M126,328 h34 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-34 z"></path>
+
+            <text class="cat is-key" x="118" y="360" text-anchor="end">Beşiktaş</text>
+            <rect class="hit" x="126" y="348" width="500" height="20" tabindex="0" data-tip="Beşiktaş · 0.38 bids per walk · 1,346 bids, 3,540 walks"></rect>
+            <path class="bar" d="M126,350 h15 a4,4 0 0 1 4,4 v4 a4,4 0 0 1 -4,4 h-15 z"></path>
+
+            <text class="val" x="600" y="30">9.2</text>
+            <text class="val" x="152" y="360">0.4</text>
+
+            <text class="tick" x="126" y="374" text-anchor="middle">0</text>
+            <text class="tick" x="228" y="374" text-anchor="middle">2</text>
+            <text class="tick" x="330" y="374" text-anchor="middle">4</text>
+            <text class="tick" x="432" y="374" text-anchor="middle">6</text>
+            <text class="tick" x="534" y="374" text-anchor="middle">8</text>
+            <text class="tick" x="330" y="392" text-anchor="middle">bids placed per completed walk</text>
+          </svg>
+        </div>
+        <details>
+          <summary>Show the numbers</summary>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>District</th><th>Walks</th><th>Bids</th><th>Active walkers</th><th>Bids / walk</th><th>Walks / walker</th></tr></thead>
+              <tbody>
+                <tr><td>Kağıthane</td><td>99</td><td>908</td><td>41</td><td>9.17</td><td>2.41</td></tr>
+                <tr><td>Üsküdar</td><td>394</td><td>3,192</td><td>77</td><td>8.10</td><td>5.12</td></tr>
+                <tr><td>Bahçelievler</td><td>52</td><td>313</td><td>8</td><td>6.02</td><td>6.50</td></tr>
+                <tr><td>Kartal</td><td>92</td><td>506</td><td>23</td><td>5.50</td><td>4.00</td></tr>
+                <tr><td>Ümraniye</td><td>95</td><td>462</td><td>27</td><td>4.86</td><td>3.52</td></tr>
+                <tr><td>Pendik</td><td>103</td><td>361</td><td>15</td><td>3.50</td><td>6.87</td></tr>
+                <tr><td>Maltepe</td><td>698</td><td>2,362</td><td>89</td><td>3.38</td><td>7.84</td></tr>
+                <tr><td>Beylikdüzü</td><td>103</td><td>275</td><td>18</td><td>2.67</td><td>5.72</td></tr>
+                <tr><td>Küçükçekmece</td><td>52</td><td>82</td><td>10</td><td>1.58</td><td>5.20</td></tr>
+                <tr><td>Beyoğlu</td><td>909</td><td>1,270</td><td>45</td><td>1.40</td><td>20.20</td></tr>
+                <tr><td>Şişli</td><td>1,162</td><td>1,617</td><td>65</td><td>1.39</td><td>17.88</td></tr>
+                <tr><td>Bakırköy</td><td>276</td><td>283</td><td>27</td><td>1.03</td><td>10.22</td></tr>
+                <tr><td>Ataşehir</td><td>1,051</td><td>1,053</td><td>76</td><td>1.00</td><td>13.83</td></tr>
+                <tr><td>Sarıyer</td><td>1,009</td><td>974</td><td>58</td><td>0.97</td><td>17.40</td></tr>
+                <tr><td>Kadıköy</td><td>8,607</td><td>6,437</td><td>218</td><td>0.75</td><td>39.48</td></tr>
+                <tr><td>Beşiktaş</td><td>3,540</td><td>1,346</td><td>100</td><td>0.38</td><td>35.40</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ══ 04 Model ══════════════════════════════════════════ -->
+  <section class="block">
+    <div class="rail">
+      <span class="marker">04</span>
+      <p class="rail-note">Negative<br>result<br>·<br>Notebook 05<br>Part B</p>
+    </div>
+    <div class="flow">
+      <div class="head">
+        <p class="eyebrow">Predicting 30-day passivity</p>
+        <h2>The model works, and its honest conclusion is that you do not need one.</h2>
+      </div>
+      <p>The question is which walkers go passive in the 30 days after a
+      cutoff. Built properly — every feature recomputed from activity strictly before
+      2021-01-27, the label from activity strictly after it, and a test that appends
+      post-cutoff rows and asserts no feature moves — it scores well. The test that
+      earns its keep is the narrower one: a walk landing after the cutoff that
+      <em>settles a bid placed before it</em> must not move the walker's win rate,
+      because winning after the cutoff is evidence of exactly what the model is
+      predicting.</p>
+      <p>But a <strong>single feature, days since last activity, scores ROC-AUC
+      0.861</strong> and beats the 17-feature logistic regression at 0.855. The other
+      sixteen are different views of the same "is this walker still showing up"
+      signal: shuffling recency costs 0.173 AUC, and the next feature costs 0.041.</p>
+      <p>So the deployable artefact is a <strong>rule, not a model</strong>. No serving
+      infrastructure, no retraining, no feature pipeline, same performance. Across four
+      monthly cutoffs the band is 0.794–0.859 — a conservative floor, since that
+      check refits gradient boosting rather than the recency rule — which is also a
+      reminder that the third decimal place is not a result.</p>
+
+      <details>
+        <summary>Model comparison</summary>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Model</th><th>ROC-AUC</th><th>PR-AUC</th><th>Brier</th></tr></thead>
+            <tbody>
+              <tr><td>Baseline (majority class)</td><td>0.500</td><td>0.483</td><td>0.483</td></tr>
+              <tr><td>Recency only — 1 feature</td><td>0.861</td><td>0.833</td><td>0.157</td></tr>
+              <tr><td>Logistic regression — 17 features</td><td>0.855</td><td>0.834</td><td>0.156</td></tr>
+              <tr><td>Random forest</td><td>0.852</td><td>0.824</td><td>0.155</td></tr>
+              <tr><td>Gradient boosting</td><td>0.835</td><td>0.799</td><td>0.174</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <p class="aside">387 walkers with activity in the 60 days before the cutoff;
+      48.3% went passive. Accuracy is deliberately not reported — it would be
+      misleading here and actively deceptive on the real population. The recommended
+      operating threshold is ~0.3, which catches 91% of churners for 89 false alarms,
+      because a push notification is cheap and losing an active walker is not.</p>
+    </div>
+  </section>
+
+  <!-- ══ 05 Recommendations ════════════════════════════════ -->
+  <section class="block">
+    <div class="rail">
+      <span class="marker">05</span>
+      <p class="rail-note">What to do<br>·<br>each with the<br>measurement<br>that settles it</p>
+    </div>
+    <div class="flow">
+      <div class="head">
+        <p class="eyebrow">Recommendations</p>
+        <h2>Four moves, ordered by evidence rather than ambition.</h2>
+      </div>
+    </div>
+
+    <div class="wide">
+      <div class="ledger">
+        <div class="rec">
+          <span class="what">Guarantee a new walker's first match</span>
+          <span class="why">Reserve low-risk orders for unrated walkers, or weight matching toward them for their first few bids. It converts early onboarding effort into delivered supply, and the crowded districts have small absolute walk counts, so very few completed services are affected.</span>
+          <span class="how">Holdout test.<br>Metric: 90-day retained supply, not first-week activation.</span>
+        </div>
+        <div class="rec">
+          <span class="what">Prompt owners to designate a preferred walker</span>
+          <span class="why">The mechanism already exists and nearly triples the win rate — 51.4% against 18.2% — but carries only 360 of 22,802 bids. Prompting after a good first walk compounds with the recommendation above.</span>
+          <span class="how">Prompt after any walk rated 5.<br>Metric: share of bids carrying the flag.</span>
+        </div>
+        <div class="rec">
+          <span class="what">Alert on single-bid orders while they are still open</span>
+          <span class="why">57% of orders attract exactly one bid, and those fill at 33.7% against 65.3% for orders with ten or more. Bid depth is observable before the order fails, which makes it a trigger rather than a post-mortem.</span>
+          <span class="how">Notify nearby walkers at T-minus-N hours.<br>Metric: fill rate of single-bid orders.</span>
+        </div>
+        <div class="rec">
+          <span class="what">Recruit against district demand, not district population</span>
+          <span class="why">A 14–24× crowding range (24× on the full history, 95% CI 19–30; ~14× within the bid window) means the same recruitment spend produces working walkers in Kadıköy and abandoned accounts in Kağıthane. Surfacing cross-district work is the cheaper half and is testable immediately.</span>
+          <span class="how">Bias acquisition toward Kadıköy and Beşiktaş.<br>Metric: first-bid win rate by signup district.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 06 Caveats ════════════════════════════════════════ -->
+  <section class="block">
+    <div class="rail">
+      <span class="marker">06</span>
+      <p class="rail-note">What would<br>change<br>my mind</p>
+    </div>
+    <div class="flow">
+      <div class="head">
+        <p class="eyebrow">Limits of this analysis</p>
+        <h2>What I could not see, and what I would ask for.</h2>
+      </div>
+      <p><strong>The extract ends February 2021</strong> and is a historical
+      snapshot. The cold-start mechanism is structural and probably persists; the
+      specific district imbalance may well have moved. I would re-run the same
+      notebooks against current data before acting on the geography.</p>
+      <p><strong>The three files describe different populations.</strong> Only 355
+      walkers appear in both the roster and the walks table, so demographics are
+      missing for most of the active base. That is scoped and documented rather than
+      papered over, but it limits what can be said about who churns.</p>
+      <p><strong>There is no economic data.</strong> Earnings per walk, cancellations,
+      owner complaints and rating events over time are all absent — and they are
+      exactly the fields most likely to explain <em>why</em> a walker leaves rather
+      than just that they are drifting. The single most useful thing I could be given
+      is the onboarding cost per walker and the value of a retained walker,
+      because every recommendation above is a return-on-investment argument that
+      I currently have to make qualitatively.</p>
+      <p><strong>Absolute fill rate is not trustworthy.</strong> Walks and demands are
+      independent samples, so 36.6% understates reality. Gradients hold; levels do
+      not, and I have flagged that everywhere it matters.</p>
+    </div>
+  </section>
+
+  <!-- ══ Colophon ══════════════════════════════════════════ -->
+  <footer class="block">
+    <div class="rail">
+      <span class="marker">METHOD</span>
+    </div>
+    <div class="flow colophon">
+      <p>Every number on this page comes from an executed cell in a committed
+      notebook. Analysis logic lives in an installable package with <b>91 tests</b>;
+      the notebooks load, call and narrate. Twelve assumptions are documented as
+      <b>claim → evidence → decision → impact if wrong</b>, including the six data
+      traps that change the answer if missed — a <code>duration</code> column that is
+      the constant 45.0 on all 18,329 rows, ratings where <code>(0.0, 0)</code> means
+      unrated rather than zero, and 47 district spellings for 23 real districts.</p>
+      <p>One hypothesis was tested, failed, and is reported as a failure: new walkers
+      do <b>not</b> systematically lose the high-value recurring orders, so there is
+      no separate job-quality gap to close on top of the win-rate gap.</p>
+      <div class="paths">
+        <b>docs/01-assumptions-and-adjustments.md</b> — the twelve assumptions<br>
+        <b>docs/05-cohort-logic.md</b> — the sticky-window state machine<br>
+        <b>docs/06-segmentation-method.md</b> — k selection and the four segments<br>
+        <b>docs/07-ml-model-card.md</b> — leakage control, results, operating point<br>
+        <b>notebooks/04_service_behaviour_eda.ipynb</b> — every figure above
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var tip = document.getElementById('tip');
+  var hits = document.querySelectorAll('.hit[data-tip]');
+
+  function show(el, x, y) {
+    var parts = el.getAttribute('data-tip').split(' · ');
+    tip.innerHTML = parts
+      .map(function (p, i) { return i === 1 ? '<span class="tv">' + p + '</span>' : p; })
+      .join(' &middot; ');
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+    tip.classList.add('on');
+  }
+  function hide() { tip.classList.remove('on'); }
+
+  hits.forEach(function (el) {
+    el.addEventListener('mousemove', function (e) { show(el, e.clientX, e.clientY); });
+    el.addEventListener('mouseleave', hide);
+    el.addEventListener('focus', function () {
+      var r = el.getBoundingClientRect();
+      show(el, r.left + r.width / 2, r.top + r.height / 2);
+    });
+    el.addEventListener('blur', hide);
+  });
+  window.addEventListener('scroll', hide, { passive: true });
+})();
+</script>
+
+</body>
+</html>
