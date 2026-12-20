@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+
+      - name: Run unit tests
+        run: pytest tests/ -v
+
+      - name: Generate synthetic demo data
+        run: python scripts/make_synthetic_data.py --out data/raw
+
+      - name: Smoke-test the pipeline on synthetic data
+        env:
+          WALKER_DATA_DIR: data/raw
+        run: |
+          python - <<'PY'
+          from walker_analytics import cleaning, cohort, walker_info
+
+          walkers, walks, demands = cleaning.load_clean_all()
+          assert len(walkers) > 0 and len(walks) > 0 and len(demands) > 0
+
+          info = walker_info.build_walker_basic_info(walkers, walks, demands)
+          recon = walker_info.reconciliation(info)
+          structural = recon[recon["check"].isin(walker_info.STRUCTURAL_CHECKS)]
+          assert structural["pass"].all(), structural[~structural["pass"]]
+
+          labelled = cohort.label_services(walks)
+          table = cohort.build_cohort_table(walks)
+          checks = cohort.reconciliation(walks, labelled, table)
+          assert checks["pass"].all(), checks[~checks["pass"]]
+
+          print("synthetic pipeline smoke check passed")
+          PY
