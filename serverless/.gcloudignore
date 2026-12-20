@@ -1,0 +1,7 @@
+.git/
+.venv/
+notebooks/
+tests/
+data/
+reports/
+docs/
